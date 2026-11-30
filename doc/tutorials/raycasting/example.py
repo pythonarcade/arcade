@@ -103,7 +103,9 @@ class MyGame(arcade.Window):
         self.use()
         self.clear()
         # Do the shadow casting
-        self.shadertoy.render(mouse_position=self.player_sprite.position)
+        self.shadertoy.render(
+            mouse_position=self.player_sprite.position, size=self.get_framebuffer_size()
+        )
         # Draw the player and walls on top
         self.wall_list.draw()
         self.player_list.draw()
@@ -136,7 +138,6 @@ class MyGame(arcade.Window):
         self.physics_engine.update()
 
     def on_resize(self, width: int, height: int):
-        self.shadertoy.resize((width, height))
         # Resize the channels
         size = width, height
         self.channel0 = self.shadertoy.ctx.framebuffer(
