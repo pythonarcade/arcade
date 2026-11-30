@@ -112,7 +112,7 @@ class MyGame(arcade.Window):
         # Run the shader and render to the window
         self.shadertoy.program['lightPosition'] = self.player_sprite.position
         self.shadertoy.program['lightSize'] = 300
-        self.shadertoy.render()
+        self.shadertoy.render(size=self.get_framebuffer_size())
 
         # Draw the walls
         self.wall_list.draw()
@@ -148,8 +148,12 @@ class MyGame(arcade.Window):
         self.physics_engine.update()
 
     def on_resize(self, width: int, height: int):
-        super().on_resize(width, height)
-        self.shadertoy.resize((width, height))
+        if width <= 0 or height <= 0 or getattr(self, "channel0", None) is None:
+            return
+
+        for channel in (self.channel0, self.channel1):
+            channel.color_attachments[0].resize((width, height))
+            channel.resize()
 
 
 if __name__ == "__main__":

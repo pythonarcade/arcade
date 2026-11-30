@@ -1,15 +1,16 @@
 // x, y position of the light
 uniform vec2 lightPosition;
-// Size of light in pixels
+// Size of light in logical window pixels
 uniform float lightSize;
 
 void mainImage( out vec4 fragColor, in vec2 fragCoord )
 {
-    // Distance in pixels to the light
-    float distanceToLight = length(lightPosition - fragCoord);
+    // Normalize the fragment coordinate from framebuffer pixels to (0.0, 1.0).
+    vec2 normalizedFragCoord = fragCoord / iResolution.xy;
 
-    // Normalize the fragment coordinate from (0.0, 0.0) to (1.0, 1.0)
-    vec2 normalizedFragCoord = fragCoord/iResolution.xy;
+    // The scene texture and the light both use logical window coordinates.
+    vec2 windowSize = vec2(textureSize(iChannel1, 0));
+    float distanceToLight = length(lightPosition - normalizedFragCoord * windowSize);
 
     // Start our mixing variable at 1.0
     float lightAmount = 1.0;

@@ -112,7 +112,7 @@ class MyGame(arcade.Window):
         # Run the shader and render to the window
         self.shadertoy.program['lightPosition'] = self.player_sprite.position
         self.shadertoy.program['lightSize'] = 300
-        self.shadertoy.render()
+        self.shadertoy.render(size=self.get_framebuffer_size())
 
         # Draw the walls
         self.wall_list.draw()

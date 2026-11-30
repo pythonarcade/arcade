@@ -10,7 +10,7 @@ float terrain(vec2 p)
 void mainImage( out vec4 fragColor, in vec2 fragCoord )
 {
     vec2 p = fragCoord/iResolution.xy;
-    vec2 l = iMouse.xy/iResolution.xy;
+    vec2 l = iMouse.xy / vec2(textureSize(iChannel1, 0));
     vec2 d = p - l;
     float b = 1.0;
     for(float i = 0.0; i < N; i++)

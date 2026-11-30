@@ -105,7 +105,7 @@ class MyGame(arcade.Window):
         # Clear to background color
         self.clear()
         # Run the shader and render to the window
-        self.shadertoy.render()
+        self.shadertoy.render(size=self.get_framebuffer_size())
 
     def on_key_press(self, key, modifiers):
         """Called whenever a key is pressed. """
