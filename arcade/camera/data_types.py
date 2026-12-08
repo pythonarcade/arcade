@@ -193,7 +193,7 @@ class OrthographicProjectionData:
         r = self.rect
         dl = new_left - r.left
         self.rect = Rect(
-            new_left, r.right, r.bottom, r.top, r.width + dl, r.height, r.x + dl / 2.0, r.y
+            new_left, r.right, r.bottom, r.top, r.width - dl, r.height, r.x + dl / 2.0, r.y
         )
 
     @property
@@ -227,7 +227,7 @@ class OrthographicProjectionData:
         r = self.rect
         db = new_bottom - r.bottom
         self.rect = Rect(
-            r.left, r.right, new_bottom, r.top, r.width, r.height + db, r.x, r.y + db / 2.0
+            r.left, r.right, new_bottom, r.top, r.width, r.height - db, r.x, r.y + db / 2.0
         )
 
     @property
