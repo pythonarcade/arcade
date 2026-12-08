@@ -83,6 +83,37 @@ into sprites:
 * The :py:class:`~arcade.Sprite` API documentation
 
 
+Custom Collision Hit Boxes
+^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A sprite's hit box can be smaller than its image. For example, a character
+viewed from above might only collide with walls at its feet. Assign a
+new ``arcade.hitbox.HitBox`` to the sprite's ``hit_box`` to change its
+collision shape without changing how it is drawn.
+
+Supply the vertices of a convex polygon in order around its edge. The points
+are offsets from the sprite's center, before scaling and rotation. Arcade
+applies the sprite's position, scale, and angle to those points.
+
+.. code-block:: python
+
+    import arcade
+    from arcade.hitbox import HitBox
+
+    character = arcade.SpriteSolidColor(64, 48, center_x=100, center_y=100)
+    probe = arcade.SpriteSolidColor(4, 4, center_x=124, center_y=100)
+    assert arcade.check_for_collision(character, probe)
+
+    character.hit_box = HitBox(((-12, -20), (12, -20), (12, -8), (-12, -8)))
+    assert not arcade.check_for_collision(character, probe)
+
+    probe.position = (100, 85)
+    assert arcade.check_for_collision(character, probe)
+
+The last two checks show that an object can overlap the image without hitting
+the feet, but still collide once it moves into the custom hit box.
+
+
 Viewports, Cameras, and Screens
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
