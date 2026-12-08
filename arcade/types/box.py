@@ -254,7 +254,7 @@ class Box(NamedTuple):
         Returns a :py:class:`~arcade.Rect` representing the
         center of the bottom face of the box.
         """
-        return Vec3(self.x, self.top, self.z)
+        return Vec3(self.x, self.bottom, self.z)
 
     @property
     def size(self) -> Vec3:
