@@ -329,8 +329,8 @@ class Rect(NamedTuple):
         Return a :py:class:`Rect` that is at most size `width` by `height`, positioned at
         the current position and anchored to a point (default center.)
         """
-        width = min(width or float("inf"), self.width)
-        height = min(height or float("inf"), self.height)
+        width = self.width if width is None else min(width, self.width)
+        height = self.height if height is None else min(height, self.height)
         return self.resize(width, height, anchor)
 
     def clamp_height(
@@ -343,7 +343,9 @@ class Rect(NamedTuple):
         Return a :py:class:`Rect` that has a height between `min_height` and `max_height`,
         positioned at the current position and anchored to a point (default center.)
         """
-        height = min(max_height or float("inf"), max(min_height or 0.0, self.height))
+        height = max(min_height or 0.0, self.height)
+        if max_height is not None:
+            height = min(max_height, height)
         return self.resize(self.width, height, anchor)
 
     def clamp_width(
@@ -371,7 +373,9 @@ class Rect(NamedTuple):
                 percentage of the rectangle's total :py:attr:`.size` along
                 both axes. It defaults to the center.
         """
-        width = min(max_width or float("inf"), max(min_width or 0.0, self.width))
+        width = max(min_width or 0.0, self.width)
+        if max_width is not None:
+            width = min(max_width, width)
         return self.resize(width, self.height, anchor)
 
     def clamp_size(
@@ -387,8 +391,12 @@ class Rect(NamedTuple):
         This combines the effects of :py:meth:`clamp_width` and :py:meth:`clamp_height` into
         one call.
         """
-        width = min(max_width or float("inf"), max(min_width or 0.0, self.width))
-        height = min(max_height or float("inf"), max(min_height or 0.0, self.height))
+        width = max(min_width or 0.0, self.width)
+        height = max(min_height or 0.0, self.height)
+        if max_width is not None:
+            width = min(max_width, width)
+        if max_height is not None:
+            height = min(max_height, height)
         return self.resize(width, height, anchor)
 
     def union(self, other: Rect) -> Rect:
