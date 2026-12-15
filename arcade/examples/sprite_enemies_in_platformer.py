@@ -36,24 +36,10 @@ class GameView(arcade.View):
         """Initializer"""
         super().__init__()
 
-        # Sprite lists
-        self.wall_list = None
-        self.enemy_list = None
-        self.player_list = None
-
-        # Set up the player
-        self.player_sprite = None
-        self.physics_engine = None
-        self.view_left = 0
-        self.view_bottom = 0
-        self.game_over = False
-
-    def setup(self):
-        """Set up the game and initialize the variables."""
-        # Sprite lists
-        self.wall_list = arcade.SpriteList()
-        self.enemy_list = arcade.SpriteList()
-        self.player_list = arcade.SpriteList()
+        # Build the level once so we can reuse it when the player restarts.
+        self.wall_list: arcade.SpriteList[arcade.Sprite] = arcade.SpriteList()
+        self.enemy_list: arcade.SpriteList[arcade.Sprite] = arcade.SpriteList()
+        self.player_list: arcade.SpriteList[arcade.Sprite] = arcade.SpriteList()
 
         # Draw the walls on the bottom
         for x in range(0, WINDOW_WIDTH, SPRITE_SIZE):
@@ -88,33 +74,14 @@ class GameView(arcade.View):
             wall.left = x
             self.wall_list.append(wall)
 
-        # -- Draw an enemy on the ground
-        enemy = arcade.Sprite(
-            ":resources:images/enemies/wormGreen.png",
-            scale=SPRITE_SCALING,
-        )
-
-        enemy.bottom = SPRITE_SIZE
-        enemy.left = SPRITE_SIZE * 2
-
-        # Set enemy initial speed
-        enemy.change_x = 2
-        self.enemy_list.append(enemy)
-
-        # -- Draw a enemy on the platform
-        enemy = arcade.Sprite(
-            ":resources:images/enemies/wormGreen.png",
-            scale=SPRITE_SCALING,
-        )
-
-        enemy.bottom = SPRITE_SIZE * 4
-        enemy.left = SPRITE_SIZE * 4
-
-        # Set boundaries on the left/right the enemy can't cross
-        enemy.boundary_right = SPRITE_SIZE * 8
-        enemy.boundary_left = SPRITE_SIZE * 3
-        enemy.change_x = 2
-        self.enemy_list.append(enemy)
+        # Only the enemy on the platform needs boundaries to keep it on the ledge.
+        worm_image = ":resources:images/enemies/wormGreen.png"
+        self.ground_enemy = arcade.Sprite(worm_image, scale=SPRITE_SCALING)
+        self.platform_enemy = arcade.Sprite(worm_image, scale=SPRITE_SCALING)
+        self.platform_enemy.boundary_right = SPRITE_SIZE * 8
+        self.platform_enemy.boundary_left = SPRITE_SIZE * 3
+        self.enemy_list.append(self.ground_enemy)
+        self.enemy_list.append(self.platform_enemy)
 
         # -- Set up the player
         self.player_sprite = arcade.Sprite(
@@ -122,10 +89,6 @@ class GameView(arcade.View):
             scale=SPRITE_SCALING,
         )
         self.player_list.append(self.player_sprite)
-
-        # Starting position of the player
-        self.player_sprite.center_x = 64
-        self.player_sprite.center_y = 270
 
         self.physics_engine = arcade.PhysicsEnginePlatformer(
             self.player_sprite,
@@ -135,6 +98,21 @@ class GameView(arcade.View):
 
         # Set the background color
         self.background_color = arcade.color.AMAZON
+        self.game_over: bool
+        self.setup()
+
+    def setup(self) -> None:
+        """Start a round. We call this helper ourselves at startup and on R."""
+        self.game_over = False
+        self.player_sprite.position = 64, 270
+        self.player_sprite.velocity = 0, 0
+
+        self.ground_enemy.bottom = SPRITE_SIZE
+        self.ground_enemy.left = SPRITE_SIZE * 2
+        self.platform_enemy.bottom = SPRITE_SIZE * 4
+        self.platform_enemy.left = SPRITE_SIZE * 4
+        for enemy in self.enemy_list:
+            enemy.change_x = 2
 
     def on_draw(self):
         """
@@ -157,9 +135,7 @@ class GameView(arcade.View):
             )
 
     def on_key_press(self, key, modifiers):
-        """
-        Called whenever the mouse moves.
-        """
+        """Move, jump or restart the game."""
         if key == arcade.key.UP:
             if self.physics_engine.can_jump():
                 self.player_sprite.change_y = JUMP_SPEED
@@ -169,12 +145,9 @@ class GameView(arcade.View):
             self.player_sprite.change_x = MOVEMENT_SPEED
         elif key == arcade.key.R:
             self.setup()
-            self.game_over = False
 
     def on_key_release(self, key, modifiers):
-        """
-        Called when the user presses a mouse button.
-        """
+        """Stop moving when the player releases a direction key."""
         if key == arcade.key.LEFT or key == arcade.key.RIGHT:
             self.player_sprite.change_x = 0
 
@@ -213,7 +186,6 @@ def main():
     """ Main function """
     window = arcade.Window(WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_TITLE)
     game = GameView()
-    game.setup()
 
     window.show_view(game)
     arcade.run()
