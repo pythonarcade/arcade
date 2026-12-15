@@ -29,6 +29,41 @@ def test_infinite_depth_doesnt_scroll(window):
     assert sky.texture.offset == pytest.approx((0.0, 0.0))
 
 
+def test_scroll_preserves_initial_layer_offsets(window):
+    near = Background.from_file(TEXTURE, offset=(8.0, -3.0))
+    group = ParallaxGroup([near], [2.0])
+    group.add_from_file(TEXTURE, offset=(7.0, 5.0), depth=math.inf)
+    sky, _ = group[1]
+
+    group.offset = (20.0, -10.0)
+    assert near.texture.offset == pytest.approx((18.0, -8.0))
+    assert sky.texture.offset == pytest.approx((7.0, 5.0))
+    group.offset = (0.0, 0.0)
+    assert near.texture.offset == pytest.approx((8.0, -3.0))
+    group.remove(near)
+    group.offset = (100.0, 40.0)
+    assert sky.texture.offset == pytest.approx((7.0, 5.0))
+
+
+def test_layer_changes_while_scrolled(window):
+    group = ParallaxGroup()
+    group.offset = (12.0, 8.0)
+    layer = Background.from_file(TEXTURE, offset=(1.0, -2.0))
+    group.add(layer, 2.0)
+    assert layer.texture.offset == pytest.approx((7.0, 2.0))
+    group.change_depth(layer, 4.0)
+    assert layer.texture.offset == pytest.approx((4.0, 0.0))
+
+    replacement = Background.from_file(TEXTURE, offset=(5.0, 1.0))
+    group[0] = replacement
+    assert layer.texture.offset == pytest.approx((1.0, -2.0))
+    assert replacement.texture.offset == pytest.approx((8.0, 3.0))
+    group.remove(replacement)
+    assert replacement.texture.offset == pytest.approx((5.0, 1.0))
+    group.add(layer, 2.0)
+    assert layer.texture.offset == pytest.approx((7.0, 2.0))
+
+
 def test_depth_zero_is_rejected(window):
     layer = _layer()
     with pytest.raises(ValueError, match="can't be 0"):
