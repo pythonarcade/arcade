@@ -7,6 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 import arcade.color as colors
+from arcade.exceptions import ByteRangeError
 from arcade.types import Color
 
 # This seems better as fixtures, but it's added here for consistency
@@ -27,6 +28,53 @@ def at_least_one_in(i: Iterable) -> Callable[[Iterable], bool]:
         return bool(set(checked) & frozenset(i))
 
     return _at_least_one_in
+
+
+def test_color_channel_valid_bounds():
+    for r, g, b in product((0, 255), repeat=3):
+        assert Color(r, g, b) == (r, g, b, 255)
+
+    for r, g, b, a in product((0, 255), repeat=4):
+        assert Color(r, g, b, a) == (r, g, b, a)
+
+
+@pytest.mark.parametrize(
+    ("channel", "args", "bad_value"),
+    [
+        ("r", (-1, 0, 0), -1),
+        ("r", (256, 0, 0), 256),
+        ("g", (0, -1, 0), -1),
+        ("g", (0, 256, 0), 256),
+        ("b", (0, 0, -1), -1),
+        ("b", (0, 0, 256), 256),
+        ("a", (0, 0, 0, -1), -1),
+        ("a", (0, 0, 0, 256), 256),
+    ],
+)
+def test_color_channel_range_validation(channel, args, bad_value):
+    with pytest.raises(ByteRangeError) as exc_info:
+        Color(*args)
+
+    assert exc_info.value.var_name == channel
+    assert exc_info.value.value == bad_value
+
+
+@pytest.mark.parametrize("bad_b", [-1, 256])
+def test_color_blue_range_via_helpers(bad_b):
+    with pytest.raises(ByteRangeError) as exc_info:
+        Color.from_iterable((0, 0, bad_b))
+    assert exc_info.value.var_name == "b"
+    assert exc_info.value.value == bad_b
+
+    with pytest.raises(ByteRangeError) as exc_info:
+        Color(0, 0, 0).replace(b=bad_b)
+    assert exc_info.value.var_name == "b"
+    assert exc_info.value.value == bad_b
+
+    with pytest.raises(ByteRangeError) as exc_info:
+        Color.random(b=bad_b)
+    assert exc_info.value.var_name == "b"
+    assert exc_info.value.value == bad_b
 
 
 def test_color_from_iterable_noncolor_iterables():
