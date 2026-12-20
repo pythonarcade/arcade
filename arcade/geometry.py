@@ -2,12 +2,9 @@
 Functions for handling collisions with geometry.
 
 These are the pure python versions of the functions.
-
-Point in polygon function from https://www.geeksforgeeks.org/how-to-check-if-a-given-point-lies-inside-a-polygon/
 """
 
 from collections.abc import Iterable
-from sys import maxsize as sys_int_maxsize
 
 from arcade.types import Point2, Point2List
 
@@ -204,7 +201,6 @@ def is_point_in_polygon(x: float, y: float, polygon: Point2List) -> bool:
     Returns:
         bool: ``True`` or ``False`` depending if point is inside polygon
     """
-    p = x, y
     n = len(polygon)
 
     # There must be at least 3 vertices
@@ -212,46 +208,29 @@ def is_point_in_polygon(x: float, y: float, polygon: Point2List) -> bool:
     if n < 3:
         return False
 
-    # Create a point for line segment
-    # from p to infinite
-    extreme = (sys_int_maxsize, p[1])
+    # Points on an edge or corner count as inside
+    p = x, y
+    for i in range(n):
+        a = polygon[i - 1]
+        b = polygon[i]
+        if get_triangle_orientation(a, p, b) == 0 and is_point_in_box(a, p, b):
+            return True
 
-    # To count number of points in polygon
-    # whose y-coordinate is equal to
-    # y-coordinate of the point
-    decrease = 0
-    count = i = 0
+    # Even-odd rule with a ray going right from the point. Each edge
+    # counts as crossing only if it spans the ray's height with one end
+    # strictly above and the other at or below, so a vertex lying at the
+    # ray's height is counted exactly once and never twice.
+    inside = False
+    prev_x, prev_y = polygon[-1]
+    for cur_x, cur_y in polygon:
+        if (cur_y > y) != (prev_y > y):
+            # Is the point left of where the edge crosses the ray? This is
+            # x < cur_x + (y - cur_y) * (prev_x - cur_x) / (prev_y - cur_y)
+            # rearranged to avoid the division.
+            lhs = (x - cur_x) * (prev_y - cur_y)
+            rhs = (y - cur_y) * (prev_x - cur_x)
+            if (lhs < rhs) if prev_y > cur_y else (lhs > rhs):
+                inside = not inside
+        prev_x, prev_y = cur_x, cur_y
 
-    while True:
-        next_item = (i + 1) % n
-
-        if polygon[i][1] == p[1]:
-            decrease += 1
-
-        # Check if the line segment from 'p' to
-        # 'extreme' intersects with the line
-        # segment from 'polygon[i]' to 'polygon[next]'
-        if are_lines_intersecting(polygon[i], polygon[next_item], p, extreme):
-            # If the point 'p' is collinear with line
-            # segment 'i-next', then check if it lies
-            # on segment. If it lies, return true, otherwise false
-            if get_triangle_orientation(polygon[i], p, polygon[next_item]) == 0:
-                return is_point_in_box(
-                    polygon[i],
-                    p,
-                    polygon[next_item],
-                )
-
-            count += 1
-
-        i = next_item
-
-        if i == 0:
-            break
-
-    # Reduce the count by decrease amount
-    # as these points would have been added twice
-    count -= decrease
-
-    # Return true if count is odd, false otherwise
-    return count % 2 == 1
+    return inside
