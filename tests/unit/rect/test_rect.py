@@ -160,6 +160,32 @@ def test_rect_max_size_only_height():
     assert new_rect == LBWH(10, 20, 100, 80)
 
 
+def test_rect_max_size_zero():
+    # GIVEN
+    rect = LBWH(10, 20, 100, 200)
+
+    # WHEN
+    new_rect = rect.max_size(0, 0, anchor=AnchorPoint.BOTTOM_LEFT)
+
+    # THEN
+    assert new_rect == LBWH(10, 20, 0, 0)
+
+
+def test_rect_clamp_size_max_zero():
+    # GIVEN
+    rect = LBWH(10, 20, 100, 200)
+
+    # WHEN
+    clamped_width = rect.clamp_width(max_width=0, anchor=AnchorPoint.BOTTOM_LEFT)
+    clamped_height = rect.clamp_height(max_height=0, anchor=AnchorPoint.BOTTOM_LEFT)
+    clamped_size = rect.clamp_size(max_width=0, max_height=0, anchor=AnchorPoint.BOTTOM_LEFT)
+
+    # THEN
+    assert clamped_width == LBWH(10, 20, 0, 200)
+    assert clamped_height == LBWH(10, 20, 100, 0)
+    assert clamped_size == LBWH(10, 20, 0, 0)
+
+
 def test_rect_union():
     # GIVEN
     rect_a = LBWH(0, 5, 10, 5)
