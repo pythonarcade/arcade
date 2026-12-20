@@ -463,7 +463,7 @@ class BasicSprite:
             )
 
         # Unpack to avoid index / . overhead & prep for repack
-        current_r, current_b, current_g, a = self._color
+        current_r, current_g, current_b, a = self._color
 
         # Do nothing if equivalent to current color
         if current_r == r and current_g == g and current_b == b:

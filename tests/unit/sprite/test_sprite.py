@@ -126,6 +126,13 @@ def test_sprite_rgb_property_basics():
     assert sprite.alpha == 15
 
 
+def test_sprite_rgb_setter_can_swap_green_and_blue():
+    sprite = arcade.Sprite(SPRITE_TEXTURE_GOLD_COIN)
+    sprite.color = (10, 20, 30, 40)
+    sprite.rgb = (10, 30, 20)
+    assert sprite.color == (10, 30, 20, 40)
+
+
 def test_sprite_scale_constructor(window):
     sprite = arcade.BasicSprite(SPRITE_TEXTURE_GOLD_COIN, scale=2.0)
     assert sprite.scale == (2.0, 2.0)
