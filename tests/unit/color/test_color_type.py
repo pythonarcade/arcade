@@ -54,27 +54,23 @@ def test_color_channel_valid_bounds():
 def test_color_channel_range_validation(channel, args, bad_value):
     with pytest.raises(ByteRangeError) as exc_info:
         Color(*args)
-
     assert exc_info.value.var_name == channel
     assert exc_info.value.value == bad_value
 
-
-@pytest.mark.parametrize("bad_b", [-1, 256])
-def test_color_blue_range_via_helpers(bad_b):
     with pytest.raises(ByteRangeError) as exc_info:
-        Color.from_iterable((0, 0, bad_b))
-    assert exc_info.value.var_name == "b"
-    assert exc_info.value.value == bad_b
+        Color.from_iterable(args)
+    assert exc_info.value.var_name == channel
+    assert exc_info.value.value == bad_value
 
     with pytest.raises(ByteRangeError) as exc_info:
-        Color(0, 0, 0).replace(b=bad_b)
-    assert exc_info.value.var_name == "b"
-    assert exc_info.value.value == bad_b
+        Color(0, 0, 0).replace(**{channel: bad_value})
+    assert exc_info.value.var_name == channel
+    assert exc_info.value.value == bad_value
 
     with pytest.raises(ByteRangeError) as exc_info:
-        Color.random(b=bad_b)
-    assert exc_info.value.var_name == "b"
-    assert exc_info.value.value == bad_b
+        Color.random(**{channel: bad_value})
+    assert exc_info.value.var_name == channel
+    assert exc_info.value.value == bad_value
 
 
 def test_color_from_iterable_noncolor_iterables():
