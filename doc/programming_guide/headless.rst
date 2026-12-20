@@ -42,7 +42,7 @@ This of course also means you can configure headless externally.
 
     $ export ARCADE_HEADLESS=True
 
-To quickly check the enviroment such as renderer and versions::
+To quickly check the environment such as renderer and versions::
 
     $ python -m arcade
 
