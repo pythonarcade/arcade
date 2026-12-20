@@ -29,6 +29,15 @@ def at_least_one_in(i: Iterable) -> Callable[[Iterable], bool]:
     return _at_least_one_in
 
 
+@pytest.mark.parametrize("channel", range(4))
+@pytest.mark.parametrize("bad_value", (-1, 256))
+def test_color_init_rejects_out_of_range_channels(channel, bad_value):
+    values = [0, 0, 0, 255]
+    values[channel] = bad_value
+    with pytest.raises(ValueError):
+        Color(*values)
+
+
 def test_color_from_iterable_noncolor_iterables():
     for length, type_converter in product((3, 4), (list, tuple, lambda a: a)):
         iterable = type_converter(range(length))

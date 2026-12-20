@@ -128,7 +128,7 @@ class Color(RGBA255):
         if not 0 <= g <= 255:
             raise ByteRangeError("g", g)
 
-        if not 0 <= g <= 255:
+        if not 0 <= b <= 255:
             raise ByteRangeError("b", b)
 
         if not 0 <= a <= 255:
