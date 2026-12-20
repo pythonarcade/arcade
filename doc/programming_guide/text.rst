@@ -283,6 +283,19 @@ For text that wraps across several lines, set ``multiline=True`` and a
 ``width`` in pixels. ``align`` (``"left"``, ``"center"``, ``"right"``)
 then aligns each line within that width.
 
+Text without spaces, such as a Chinese sentence, can run past the
+edge of the box. Put a zero-width space (``\u200b``) where a line
+can break. In this example, the second phrase moves to the next line
+only if it doesn't fit:
+
+.. code-block:: python
+
+    message = "收集金币，\u200b打开大门。"
+    hint = arcade.Text(message, 20, 100, font_size=20, width=160, multiline=True)
+
+Choose a font that includes the characters in your message. Use
+``\n`` instead if you always want a new line.
+
 To find out how big the text is, use
 :py:attr:`~arcade.Text.content_width` and
 :py:attr:`~arcade.Text.content_height`, or
