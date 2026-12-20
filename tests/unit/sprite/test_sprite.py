@@ -260,6 +260,19 @@ def test_sprite_scale_resets_mismatched_xy_settings(window):
     assert sprite.height == 40
 
 
+@pytest.mark.parametrize(
+    ("start_scale", "factor"),
+    [(2.0, 3.0), ((2.0, 0.5), 0.5), (0.5, -1.0)],
+    ids=["uniform", "non_uniform", "negative"],
+)
+def test_multiply_scale_updates_size(start_scale, factor):
+    sprite = arcade.BasicSprite(SPRITE_TEXTURE_GOLD_COIN, scale=start_scale)
+    sprite.multiply_scale(factor)
+    texture_width, texture_height = SPRITE_TEXTURE_GOLD_COIN.size
+    scale_x, scale_y = sprite.scale
+    assert sprite.size == (texture_width * scale_x, texture_height * scale_y)
+
+
 def test_sprite_scale_invalid(window):
     sprite = arcade.Sprite(SPRITE_TEXTURE_FEMALE_PERSON_IDLE)
 

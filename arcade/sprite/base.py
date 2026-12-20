@@ -624,8 +624,8 @@ class BasicSprite:
         self._scale = self._scale[0] * factor, self._scale[1] * factor
         self._hit_box.scale = self._scale
         tex_width, tex_height = self._texture.size
-        self._width = tex_width * factor
-        self._height = tex_height * factor
+        self._width = tex_width * self._scale[0]
+        self._height = tex_height * self._scale[1]
 
         self.update_spatial_hash()
         for sprite_list in self.sprite_lists:
