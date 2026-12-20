@@ -201,3 +201,17 @@ def test_camera_corner_properties(window: Window, angle: float):
     corner = camera.bottom_center
     assert corner.x == pytest.approx(-up.x)
     assert corner.y == pytest.approx(-up.y)
+
+
+@pytest.mark.parametrize("side", ("left", "right", "bottom", "top"))
+def test_orthographic_projection_data_side_setters_keep_rect_consistent(side):
+    data = OrthographicProjectionData(-400.0, 400.0, -300.0, 300.0, -100.0, 100.0)
+    setattr(data, side, getattr(data, side) / 2.0)
+    assert data.rect == LRBT(*data.lrbt)
+
+
+def test_camera2d_width_and_height_setters_resize_projection(window: Window):
+    camera = Camera2D(projection=LRBT(-400.0, 400.0, -300.0, 300.0))
+    camera.width = 1000.0
+    camera.height = 500.0
+    assert camera.projection == LRBT(-500.0, 500.0, -250.0, 250.0)
