@@ -79,9 +79,9 @@ were adding it to the SpriteList, but I've included the loops so you can see whe
         self.scene.add_sprite("Walls", wall)
 
     # Putting Crates on the Ground
-    coordinate_list = [[512, 96], [256, 96], [768, 96]]
+    coordinate_list = [(512, 96), (256, 96), (768, 96)]
 
-    for coordinate in coordinate_li
+    for coordinate in coordinate_list:
         wall = arcade.Sprite(
             ":resources:images/tiles/boxCrate_double.png", scale=TILE_SCALING
         )

@@ -34,7 +34,7 @@ and coin sprites(We'll leave the player one). Go ahead and remove the following 
         wall.center_y = 32
         self.scene.add_sprite("Walls", wall)
 
-    coordinate_list = [[512, 96], [256, 96], [768, 96]]
+    coordinate_list = [(512, 96), (256, 96), (768, 96)]
 
     for coordinate in coordinate_list:
         wall = arcade.Sprite(
