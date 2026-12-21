@@ -107,7 +107,7 @@ With our newly created SpriteList, let's go ahead and add some objects to it. We
         wall.center_y = 32
         self.wall_list.append(wall)
 
-    coordinate_list = [[512, 96], [256, 96], [768, 96]]
+    coordinate_list = [(512, 96), (256, 96), (768, 96)]
     for coordinate in coordinate_list:
         wall = arcade.Sprite(
             ":resources:images/tiles/boxCrate_double.png", scale=TILE_SCALING)
@@ -117,7 +117,8 @@ With our newly created SpriteList, let's go ahead and add some objects to it. We
 In these lines, we're adding some grass and some crates to our SpriteList.
 
 For the ground we're using Python's ``range`` function to iterate on a list of X positions, which will give us
-a horizontal line of Sprites. For the boxes, we're inserting them at specified coordinates from a list.
+a horizontal line of Sprites. For the crates, each item in ``coordinate_list`` is an ``(x, y)`` tuple.
+Assigning that tuple to ``wall.position`` sets both coordinates of the crate's center at once.
 
 We're also doing a few new things in the :class:`arcade.Sprite` creation. First off we are passing the image file
 directly instead of creating a texture first. This is ultimately doing the same thing, we're just not managing the
