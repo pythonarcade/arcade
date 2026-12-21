@@ -155,14 +155,18 @@ def get_closest_sprite(
     if len(sprite_list) == 0:
         return None
 
-    min_pos = 0
-    min_distance = get_distance_between_sprites(sprite, sprite_list[min_pos])
+    sprite_x, sprite_y = sprite._position
+    min_sprite = sprite_list[0]
+    min_x, min_y = min_sprite._position
+    min_distance = hypot(sprite_x - min_x, sprite_y - min_y)
     for i in range(1, len(sprite_list)):
-        distance = get_distance_between_sprites(sprite, sprite_list[i])
+        other = sprite_list[i]
+        other_x, other_y = other._position
+        distance = hypot(sprite_x - other_x, sprite_y - other_y)
         if distance < min_distance:
-            min_pos = i
+            min_sprite = other
             min_distance = distance
-    return sprite_list[min_pos], min_distance
+    return min_sprite, min_distance
 
 
 def check_for_collision(sprite1: BasicSprite, sprite2: BasicSprite) -> bool:

@@ -160,6 +160,22 @@ def test_get_closest_sprite(window):
     assert distance == pytest.approx(70.710678)
 
 
+def test_get_closest_sprite_keeps_first_on_equal_distance(window):
+    target = arcade.Sprite()
+    left = arcade.Sprite()
+    right = arcade.Sprite()
+    target.position = (0, 0)
+    left.position = (-3, 4)
+    right.position = (3, 4)
+
+    sprites = arcade.SpriteList()
+    sprites.extend((left, right))
+    sprite, distance = arcade.get_closest_sprite(target, sprites)
+
+    assert sprite is left
+    assert distance == 5
+
+
 def test_check_for_collision(window):
     a = arcade.SpriteSolidColor(50, 50, color=arcade.csscolor.RED)
     b = arcade.SpriteSolidColor(50, 50, color=arcade.csscolor.RED)
