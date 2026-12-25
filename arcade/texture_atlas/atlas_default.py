@@ -86,7 +86,7 @@ class DefaultTextureAtlas(TextureAtlasBase):
         border:
             The number of edge pixels to repeat around images in the atlas.
             This kind of padding is important to avoid edge artifacts.
-            Default is 1 pixel.
+            Default is 2 pixels.
         textures:
             Optional sequence of textures to add to the atlas on creation
         auto_resize:
@@ -521,25 +521,25 @@ class DefaultTextureAtlas(TextureAtlasBase):
             # Paste the image into the center of the new image
             tmp.paste(image, (self._border, self._border))
 
-            # Copy 1 pixel strips from each side of the image to the border
-            # so we can repeat this pixel data in the border region
-            # left, top, right, bottom
+            # Extend the top and bottom rows into the border.
             strip_top = image.crop((0, 0, image.width, 1))
             strip_bottom = image.crop((0, image.height - 1, image.width, image.height))
-            strip_left = image.crop((0, 0, 1, image.height))
-            strip_right = image.crop((image.width - 1, 0, image.width, image.height))
-
-            # Resize the strips to the border size if larger than 1
             if self._border > 1:
                 strip_top = strip_top.resize((image.width, self._border), Resampling.NEAREST)
                 strip_bottom = strip_bottom.resize((image.width, self._border), Resampling.NEAREST)
-                strip_left = strip_left.resize((self._border, image.height), Resampling.NEAREST)
-                strip_right = strip_right.resize((self._border, image.height), Resampling.NEAREST)
-
             tmp.paste(strip_top, (self._border, 0))
             tmp.paste(strip_bottom, (self._border, tmp.height - self._border))
-            tmp.paste(strip_left, (0, self._border))
-            tmp.paste(strip_right, (tmp.width - self._border, self._border))
+
+            # Include the extended rows in the side strips to fill all four corners.
+            left = self._border
+            right = left + image.width
+            strip_left = tmp.crop((left, 0, left + 1, tmp.height))
+            strip_right = tmp.crop((right - 1, 0, right, tmp.height))
+            if self._border > 1:
+                strip_left = strip_left.resize((self._border, tmp.height), Resampling.NEAREST)
+                strip_right = strip_right.resize((self._border, tmp.height), Resampling.NEAREST)
+            tmp.paste(strip_left, (0, 0))
+            tmp.paste(strip_right, (right, 0))
         else:
             tmp = image
 
