@@ -72,16 +72,8 @@ SPHINXAUTOBUILDOPTS = ["--watch", "../arcade", "--ignore", "./example_code/how_t
 # This allows for internationalization / localization of doc.
 I18NSPHINXOPTS = [*PAPER_SIZE_OPTS[PAPER_SIZE], *SPHINX_OPTS, "."]
 
-# User-friendly check for dependencies and binaries
-binaries = ["sphinx-build", "sphinx-autobuild"]
+# User-friendly check for Python dependencies
 libraries = ["typer"]
-for binary in binaries:
-    not_found = [binary for binary in binaries if which(binary) is None]
-    if not_found:
-        print("Command-line tools not found: " + ", ".join(not_found))
-        print("Did you forget to install them with `pip`?")
-        print("See CONTRIBUTING.md file for instructions.")
-        exit(1)
 for library in libraries:
 
     def find(library):
@@ -176,6 +168,14 @@ def run(args: str | list[str], cd: PathLike | None = None) -> None:
 
 
 def run_doc(args: str | list[str]) -> None:
+    # The docs dependencies require Python 3.12, but other tasks also support 3.11.
+    not_found = [binary for binary in (SPHINX_BUILD, SPHINX_AUTOBUILD) if which(binary) is None]
+    if not_found:
+        print("Command-line tools not found: " + ", ".join(not_found))
+        print("Did you forget to install them with `pip`?")
+        print("See CONTRIBUTING.md file for instructions.")
+        exit(1)
+
     run(args, cd=PROJECT_ROOT)
 
 
