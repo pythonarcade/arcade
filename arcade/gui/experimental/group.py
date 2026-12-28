@@ -187,7 +187,7 @@ class UIRenderGroup(UILayout):
         itself (e.g. hover or click handling of an interactive subclass)
         keeps working with the untransformed event in parent space.
         """
-        if isinstance(event, UIMouseEvent):
+        if isinstance(event, UIMouseEvent) and not event._outside_viewport:
             transformed = self._transform_mouse_event(event)
             if transformed is None:
                 return EVENT_UNHANDLED
