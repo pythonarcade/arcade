@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import warnings
 from collections.abc import Iterable
+from copy import copy
 from typing import TypeVar
 
 from pyglet.event import EVENT_UNHANDLED
@@ -255,6 +256,8 @@ class UIScrollArea(UILayout):
         if invert_scroll is not None:
             self.invert_scroll = invert_scroll
         self._hovering = False
+        self._content_hovered = False
+        self._content_buttons: set[int] = set()
 
         if canvas_size is not None:
             warnings.warn(
@@ -439,11 +442,8 @@ class UIScrollArea(UILayout):
 
     def on_event(self, event: UIEvent) -> bool | None:
         """Handle scrolling of the widget."""
-        if isinstance(event, UIMouseMovementEvent):
-            self._hovering = self.rect.point_in_rect(event.pos)
-
-        if isinstance(event, UIMouseDragEvent) and not self.rect.point_in_rect(event.pos):
-            return EVENT_UNHANDLED
+        if isinstance(event, (UIMouseMovementEvent, UIMouseDragEvent)):
+            self._hovering = not event._outside_viewport and self.rect.point_in_rect(event.pos)
 
         if isinstance(event, UIMouseScrollEvent) and self.rect.point_in_rect(event.pos):
             invert = -1 if self.invert_scroll else 1
@@ -460,16 +460,38 @@ class UIScrollArea(UILayout):
 
         child_event = event
         if isinstance(event, UIMouseEvent):
-            if self.rect.point_in_rect(event.pos):
-                # create a new event with the position relative to the child
-                off_x, off_y = self._get_scroll_offset()
+            viewport = self.content_rect
+            if event._outside_viewport or not viewport.point_in_rect(event.pos):
+                # Keep the exit point beyond the canvas for ordinary hit tests.
+                outside = -max(1, int(self.surface.width), int(self.surface.height))
 
-                child_event = type(event)(**event.__dict__)  # type: ignore
-                child_event.x = int(event.x - self.left - off_x)
-                child_event.y = int(event.y - self.bottom - off_y)
+                # Clear hover once on exit, including when dragging.
+                if self._content_hovered:
+                    self._content_hovered = False
+                    leave = UIMouseMovementEvent(event.source, outside, outside, 0, 0)
+                    leave._outside_viewport = True
+                    super().on_event(leave)
 
-            else:
-                # event is outside the scroll area, do not pass it to the children
+                # Cancel a press handled inside without consuming the real release.
+                if isinstance(event, UIMouseReleaseEvent) and event.button in self._content_buttons:
+                    self._content_buttons.remove(event.button)
+                    release = copy(event)
+                    release.x = release.y = outside
+                    release._outside_viewport = True
+                    super().on_event(release)
                 return EVENT_UNHANDLED
 
-        return super().on_event(child_event)
+            if isinstance(event, UIMouseMovementEvent):
+                self._content_hovered = True
+            elif isinstance(event, UIMouseReleaseEvent):
+                self._content_buttons.discard(event.button)
+
+            off_x, off_y = self._get_scroll_offset()
+            child_event = copy(event)
+            child_event.x = int(event.x - viewport.left - off_x)
+            child_event.y = int(event.y - viewport.bottom - off_y)
+
+        handled = super().on_event(child_event)
+        if handled and isinstance(event, UIMousePressEvent):
+            self._content_buttons.add(event.button)
+        return handled

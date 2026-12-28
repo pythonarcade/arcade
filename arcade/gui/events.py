@@ -37,6 +37,9 @@ class UIMouseEvent(UIEvent):
     x: int
     y: int
 
+    # A viewport exit has no position to transform in nested render groups.
+    _outside_viewport = False
+
     @property
     def pos(self) -> Vec2:
         """Return the position as tuple (x, y)"""
