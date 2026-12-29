@@ -1,4 +1,5 @@
 import pytest
+from pyglet.graphics.api import gl
 
 import arcade
 
@@ -146,6 +147,25 @@ def test_read(ctx):
     fb = create(ctx, 2, 2, components=1, layers=1, dtype="i2")
     data = fb.read(components=1, dtype="i2")
     assert len(data) == 2 * 2 * 2
+
+
+@pytest.mark.parametrize("components", [1, 2, 3, 4])
+def test_read_opengles(ctx, monkeypatch, components):
+    """OpenGL ES can only be relied on to read normalized color buffers as RGBA"""
+    formats = []
+    read_pixels = gl.glReadPixels
+
+    def spy(x, y, width, height, frmt, *args):
+        formats.append(frmt)
+        read_pixels(x, y, width, height, frmt, *args)
+
+    fb = create(ctx, 2, 2, components=4)
+    fb.clear(color=(10, 20, 30, 40))
+    monkeypatch.setattr(ctx, "gl_api", "opengles")
+    monkeypatch.setattr(gl, "glReadPixels", spy)
+
+    assert fb.read(components=components) == bytes((10, 20, 30, 40)[:components]) * 4
+    assert formats == [gl.GL_RGBA]
 
 
 def test_resize(ctx):
