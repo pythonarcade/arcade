@@ -602,13 +602,8 @@ class DefaultTextureAtlas(TextureAtlasBase):
         """
         region = self._image_regions[texture.image_data.hash]
         region.verify_image_size(texture.image_data)
-        viewport = (
-            region.x,
-            region.y,
-            region.width,
-            region.height,
-        )
-        self._texture.write(texture.image.tobytes(), 0, viewport=viewport)
+        # The region starts inside the border. Refresh the entire padded allocation.
+        self.write_image(texture.image, region.x - self._border, region.y - self._border)
 
     def get_image_region_info(self, hash: str) -> AtlasRegion:
         """
