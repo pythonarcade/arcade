@@ -96,12 +96,13 @@ adding a large amount of them it can be noticeable.
 Border
 ------
 
-Atlases has a ``border`` property that is ``1`` by default. This is important
-to avoid "texture bleeding" between borders of the textures in the atlas.
-This is a very common issues in games using the gpu based graphics and is
-even a problem with using ``NEAREST`` interpolation when sprites are rotating.
+By default, :py:class:`arcade.DefaultTextureAtlas` repeats each image's edge
+and corner pixels in a two-pixel border. This helps prevent texture bleeding
+when the GPU samples just outside the image, even with ``NEAREST`` filtering.
 
-Keep the default value of this property unless you know exactly what you are doing.
+If you see gaps between tiles when zooming out or rotating sprites, check
+the ``border`` argument on your custom atlas. Setting ``border=0`` saves space
+but removes this protection.
 
 Updating Texture
 ----------------

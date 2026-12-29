@@ -99,6 +99,38 @@ def test_to_image(ctx):
     assert img.size == (100, 100)
 
 
+@pytest.mark.parametrize("border", [0, 1, 2])
+def test_atlas_border_corners(ctx, border):
+    image = PIL.Image.new("RGBA", (2, 2))
+    image.putdata([(255, 0, 0, 255), (0, 255, 0, 128), (0, 0, 255, 64), (255, 255, 0, 255)])
+    size = 2 + 2 * border
+    atlas = DefaultTextureAtlas((size, size), border=border)
+    texture = arcade.Texture(image)
+    atlas.add(texture)
+
+    # Each corner of a 2x2 image should fill its entire quadrant, including the border.
+    assert atlas.to_image() == image.resize(atlas.size, PIL.Image.Resampling.NEAREST)
+
+
+@pytest.mark.parametrize("border", [0, 1, 2])
+def test_update_texture_image_refreshes_border(ctx, border):
+    size = 2 + 2 * border
+    atlas = DefaultTextureAtlas((3 * size, size), border=border)
+    textures = [arcade.Texture(PIL.Image.new("RGBA", (2, 2), c)) for c in ("red", "green", "blue")]
+    for texture in textures:
+        atlas.add(texture)
+    expected = atlas.to_image()
+
+    # Replace the middle image, including its padding, without touching either neighbor.
+    image = PIL.Image.new("RGBA", (2, 2))
+    image.putdata([(0, 0, 0, 0), (255, 0, 0, 64), (0, 0, 255, 128), (255, 255, 0, 255)])
+    textures[1].image = image
+    atlas.update_texture_image(textures[1])
+
+    expected.paste(image.resize((size, size), PIL.Image.Resampling.NEAREST), (size, 0))
+    assert atlas.to_image() == expected
+
+
 def test_update_texture_image(ctx):
     """Test partial image updates"""
     # Create the smallest atlas possible without border
