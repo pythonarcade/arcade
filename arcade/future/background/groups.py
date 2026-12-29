@@ -103,7 +103,7 @@ class ParallaxGroup:
     Scroll each background from its initial texture offset by the group's
     offset divided by the layer's depth. For example, a layer starting at
     (8, 0) with depth 2 moves to (18, 0) when the group offset is (20, 0).
-    Removing or replacing a layer restores its initial texture offset.
+    A layer regains its initial texture offset when it leaves the group.
 
     A depth can't be 0. For a layer that doesn't scroll, such as a distant sky,
     use ``float("inf")``.
@@ -150,16 +150,28 @@ class ParallaxGroup:
         depth = self._depths[index]
         self._backgrounds[index].texture.offset = x + dx / depth, y + dy / depth
 
+    def _restore_offset(self, layer: Background, initial_offset: tuple[float, float]) -> None:
+        # During a swap the same layer can temporarily occupy two slots.
+        if layer in self._backgrounds:
+            self._apply_offset(self._backgrounds.index(layer))
+        else:
+            layer.texture.offset = initial_offset
+
     def __getitem__(self, item: int):
         return self._backgrounds[item], self._depths[item]
 
     def __setitem__(self, key: int, value: Background | float):
         if isinstance(value, float | int):
             self._depths[key] = _check_depth(value)
-        else:
-            self._backgrounds[key].texture.offset = self._initial_offsets[key]
+        elif self._backgrounds[key] is not value:
+            previous = self._backgrounds[key]
+            if value in self._backgrounds:
+                initial_offset = self._initial_offsets[self._backgrounds.index(value)]
+            else:
+                initial_offset = value.texture.offset
             self._backgrounds[key] = value
-            self._initial_offsets[key] = value.texture.offset
+            self._restore_offset(previous, self._initial_offsets[key])
+            self._initial_offsets[key] = initial_offset
         self._apply_offset(key)
 
     def add(self, item: Background, depth: float = 1.0):
@@ -176,7 +188,7 @@ class ParallaxGroup:
         index = self._backgrounds.index(item)
         self._backgrounds.pop(index)
         self._depths.pop(index)
-        item.texture.offset = self._initial_offsets.pop(index)
+        self._restore_offset(item, self._initial_offsets.pop(index))
 
     def change_depth(self, item: Background, new_depth: float):
         self[self._backgrounds.index(item)] = new_depth

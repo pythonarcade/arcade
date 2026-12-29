@@ -64,6 +64,38 @@ def test_layer_changes_while_scrolled(window):
     assert layer.texture.offset == pytest.approx((7.0, 2.0))
 
 
+def test_swap_scrolled_layers_keeps_depths_in_place(window):
+    first = Background.from_file(TEXTURE, offset=(8.0, -3.0))
+    second = Background.from_file(TEXTURE, offset=(-4.0, 6.0))
+    group = ParallaxGroup([first, second], [1.0, 2.0])
+    group.offset = (10.0, -4.0)
+
+    group[0], group[-1] = second, first
+    assert group[0] == (second, 1.0)
+    assert group[-1] == (first, 2.0)
+    assert second.texture.offset == pytest.approx((6.0, 2.0))
+    assert first.texture.offset == pytest.approx((13.0, -5.0))
+
+    group.offset = (0.0, 0.0)
+    assert second.texture.offset == pytest.approx((-4.0, 6.0))
+    assert first.texture.offset == pytest.approx((8.0, -3.0))
+
+
+def test_remove_one_occurrence_of_scrolled_layer(window):
+    first, second = _layer(), _layer()
+    group = ParallaxGroup([first, second], [1.0, 2.0])
+    group.offset = (10.0, -4.0)
+
+    group[0] = second
+    assert first.texture.offset == pytest.approx((0.0, 0.0))
+    assert second.texture.offset == pytest.approx((10.0, -4.0))
+    group.remove(second)
+    assert group[0] == (second, 2.0)
+    assert second.texture.offset == pytest.approx((5.0, -2.0))
+    group.remove(second)
+    assert second.texture.offset == pytest.approx((0.0, 0.0))
+
+
 def test_depth_zero_is_rejected(window):
     layer = _layer()
     with pytest.raises(ValueError, match="can't be 0"):
