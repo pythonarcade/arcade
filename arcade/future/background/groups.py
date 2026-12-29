@@ -100,11 +100,10 @@ def _check_depth(depth: float) -> float:
 
 class ParallaxGroup:
     """
-    The ParallaxBackground holds a list of backgrounds and a list of depths.
-    When you change the offset through the ParallaxBackground
-    each Background's offset will be set inversely proportional to its depth.
-    This creates the effect of Backgrounds with greater depths appearing further away.
-    The depth does not affect the positioning of layers at all.
+    Scroll each background from its initial texture offset by the group's
+    offset divided by the layer's depth. For example, a layer starting at
+    (8, 0) with depth 2 moves to (18, 0) when the group offset is (20, 0).
+    A layer regains its initial texture offset when it leaves the group.
 
     A depth can't be 0. For a layer that doesn't scroll, such as a distant sky,
     use ``float("inf")``.
@@ -115,14 +114,15 @@ class ParallaxGroup:
         backgrounds: list[Background] | None = None,
         depths: list[float] | None = None,
     ):
-        self._backgrounds: list[Background] = [] if backgrounds is None else backgrounds
-        self._depths: list[float] = [] if depths is None else depths
+        self._backgrounds: list[Background] = [] if backgrounds is None else backgrounds.copy()
+        self._depths: list[float] = [] if depths is None else depths.copy()
 
         if len(self._backgrounds) != len(self._depths):
             raise ValueError("The number of backgrounds does not equal the number of depth values")
         for depth in self._depths:
             _check_depth(depth)
 
+        self._initial_offsets = [layer.texture.offset for layer in self._backgrounds]
         self._pos = (0.0, 0.0)
         self._offset = (0.0, 0.0)
 
@@ -141,9 +141,21 @@ class ParallaxGroup:
     @offset.setter
     def offset(self, value: tuple[float, float]):
         self._offset = value
-        for index, background in enumerate(self._backgrounds):
-            depth = self._depths[index]
-            background.texture.offset = value[0] / depth, value[1] / depth
+        for index in range(len(self._backgrounds)):
+            self._apply_offset(index)
+
+    def _apply_offset(self, index: int) -> None:
+        x, y = self._initial_offsets[index]
+        dx, dy = self._offset
+        depth = self._depths[index]
+        self._backgrounds[index].texture.offset = x + dx / depth, y + dy / depth
+
+    def _restore_offset(self, layer: Background, initial_offset: tuple[float, float]) -> None:
+        # During a swap the same layer can temporarily occupy two slots.
+        if layer in self._backgrounds:
+            self._apply_offset(self._backgrounds.index(layer))
+        else:
+            layer.texture.offset = initial_offset
 
     def __getitem__(self, item: int):
         return self._backgrounds[item], self._depths[item]
@@ -151,24 +163,35 @@ class ParallaxGroup:
     def __setitem__(self, key: int, value: Background | float):
         if isinstance(value, float | int):
             self._depths[key] = _check_depth(value)
-        else:
+        elif self._backgrounds[key] is not value:
+            previous = self._backgrounds[key]
+            if value in self._backgrounds:
+                initial_offset = self._initial_offsets[self._backgrounds.index(value)]
+            else:
+                initial_offset = value.texture.offset
             self._backgrounds[key] = value
+            self._restore_offset(previous, self._initial_offsets[key])
+            self._initial_offsets[key] = initial_offset
+        self._apply_offset(key)
 
     def add(self, item: Background, depth: float = 1.0):
         _check_depth(depth)
         if item not in self._backgrounds:
             self._backgrounds.append(item)
             self._depths.append(depth)
+            self._initial_offsets.append(item.texture.offset)
+            self._apply_offset(-1)
         else:
             print("WARNING: Background already in group")
 
     def remove(self, item: Background):
         index = self._backgrounds.index(item)
-        self._backgrounds.remove(item)
+        self._backgrounds.pop(index)
         self._depths.pop(index)
+        self._restore_offset(item, self._initial_offsets.pop(index))
 
     def change_depth(self, item: Background, new_depth: float):
-        self._depths[self._backgrounds.index(item)] = _check_depth(new_depth)
+        self[self._backgrounds.index(item)] = new_depth
 
     def extend(self, items: list[Background], depths: list[float]):
         for index, item in enumerate(items):
