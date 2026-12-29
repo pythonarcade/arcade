@@ -2,6 +2,8 @@
 Test for A-Star path routing
 """
 
+import pytest
+
 import arcade
 
 SPRITE_IMAGE_SIZE = 128
@@ -129,3 +131,30 @@ def test_astar(window):
         (64, 64),
         (32, 32),
     ]
+
+
+@pytest.mark.parametrize("diagonal_movement, expected_length", [(False, 80), (True, 78)])
+def test_astar_large_detour(diagonal_movement, expected_length):
+    grid_size = 32
+    enemy = arcade.SpriteSolidColor(8, 8)
+    walls = arcade.SpriteList(use_spatial_hash=True, lazy=True)
+    for x in range(39):
+        walls.append(arcade.SpriteSolidColor(32, 32, x * grid_size, 20 * grid_size))
+
+    barriers = arcade.AStarBarrierList(
+        enemy, walls, grid_size, 0, 39 * grid_size, 0, 39 * grid_size
+    )
+    start = (0, 19 * grid_size)
+    end = (0, 21 * grid_size)
+    path = arcade.astar_calculate_path(start, end, barriers, diagonal_movement)
+
+    assert path is not None
+    assert path[0] == start
+    assert path[-1] == end
+    assert len(path) - 1 == expected_length
+    assert (39 * grid_size, 20 * grid_size) in path
+    assert all((x // grid_size, y // grid_size) not in barriers.barrier_list for x, y in path)
+
+    walls.append(arcade.SpriteSolidColor(32, 32, 39 * grid_size, 20 * grid_size))
+    barriers.recalculate()
+    assert arcade.astar_calculate_path(start, end, barriers, diagonal_movement) is None
