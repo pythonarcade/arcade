@@ -2,6 +2,7 @@
 Classic A-star algorithm for path finding.
 """
 
+import heapq
 import math
 
 from arcade import (
@@ -164,68 +165,41 @@ def _AStarSearch(start: Point2, end: Point2, graph: _AStarGraph) -> list[Point2]
     Returns:
         The path from start to end. Returns ``None`` if is path is not found
     """
-    G: dict[Point2, float] = dict()  # Actual movement cost to each position from the start position
-    F: dict[Point2, float] = (
-        dict()
-    )  # Estimated movement cost of start to end going via this position
+    G: dict[Point2, float] = {start: 0}
+    closed_vertices: set[Point2] = set()
+    open_vertices = [(_heuristic(start, end), start)]
+    came_from: dict[Point2, Point2] = {}
 
-    # Initialize starting values
-    G[start] = 0
-    F[start] = _heuristic(start, end)
-
-    closed_vertices = set()
-    open_vertices = {start}  # type: ignore
-    came_from = {}  # type: ignore
-
-    count = 0
-    while len(open_vertices) > 0:
-        count += 1
-        if count > 500:
-            break
-        # Get the vertex in the open list with the lowest F score
-        current = None
-        current_fscore = math.inf
-        for pos in sorted(open_vertices):
-            if current is None or F[pos] < current_fscore:
-                current_fscore = F[pos]
-                current = pos
+    while open_vertices:
+        _, current = heapq.heappop(open_vertices)
+        if current in closed_vertices:
+            continue
 
         # Check if we have reached the goal
-        if current == end and current is not None:
-            # Retrace our route backward
+        if current == end:
             path = [current]
             while current in came_from:
                 current = came_from[current]
-                path.append(current)  # type: ignore
+                path.append(current)
             path.reverse()
-            if F[end] >= 10000:
-                return None
-            else:
-                return path
-            # return path, F[end]  # Done!
+            return path
 
-        # Mark the current vertex as closed
-        open_vertices.remove(current)  # type: ignore
-        closed_vertices.add(current)  # type: ignore
+        closed_vertices.add(current)
+        current_g = G[current]
 
         # Update scores for vertices near the current position
-        for neighbour in sorted(graph.get_vertex_neighbours(current)):  # type: ignore
+        for neighbour in graph.get_vertex_neighbours(current):
             if neighbour in closed_vertices:
-                continue  # We have already processed this node exhaustively
-            candidate_g = G[current] + graph.move_cost(current, neighbour)  # type: ignore
+                continue
+            candidate_g = current_g + graph.move_cost(current, neighbour)
+            if candidate_g >= G.get(neighbour, math.inf):
+                continue
 
-            if neighbour not in open_vertices:
-                open_vertices.add(neighbour)  # Discovered a new vertex
-            elif candidate_g >= G[neighbour]:
-                continue  # This G score is worse than previously found
-
-            # Adopt this G score
             came_from[neighbour] = current
             G[neighbour] = candidate_g
-            h = _heuristic(neighbour, end)
-            F[neighbour] = G[neighbour] + h
+            # Break equal-score ties by vertex, as in the sorted open set.
+            heapq.heappush(open_vertices, (candidate_g + _heuristic(neighbour, end), neighbour))
 
-    # Out-of-bounds
     return None
 
 
