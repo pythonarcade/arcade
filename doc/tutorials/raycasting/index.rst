@@ -104,12 +104,16 @@ function. Note that the input data is labeled ``in`` and the output data is labe
 The ``vec2`` data type is an array of two numbers. Likewise there are ``vec3`` and ``vec4``
 data types. These can be used to store coordinates, and also colors.
 
-Or first step is to normalize the x, y coordinate to a number between 0.0 and 1.0.
+Our first step is to normalize the x, y coordinate to a number between 0.0 and 1.0.
 This normalized two-number x/y vector we store in ``normalizedFragCoord``.
 
 .. code-block:: glsl
 
     vec2 p = fragCoord/iResolution.xy;
+
+``fragCoord`` is measured in framebuffer pixels. We pass ``get_framebuffer_size()``
+to ``Shadertoy.render`` so ``iResolution`` uses the same units. The offscreen scene
+textures still use the logical window size that Arcade uses to draw sprites.
 
 We need to grab the color at this point ``curPoint`` from the channel 0 FBO. We can do this
 with the built-in ``texture`` function:
@@ -188,26 +192,16 @@ We first declare and use the variables in our shader program.
     :language: glsl
     :lines: 1-4
 
-Next, we need to know how far away this point is from the light. We do that
-by subtracting this point from the light position. We can perform mathematical
-operations on vectors, so we just subtract. Then we use the build-in
-``length`` function to get a floating point number of how long the length of this
-vector is.
+First, normalize the fragment coordinate. The coordinates range from 0.0 to 1.0,
+with the bottom left of the window at (0, 0) and the top right at (1, 1).
+Multiply that coordinate by the scene texture size to get the fragment position
+in logical window pixels. Now we can subtract it from the light position and
+use ``length`` to measure the distance in the same units as the light's size.
 
 .. literalinclude:: step_03.glsl
     :caption: GLSL Program for Step 3
     :language: glsl
-    :lines: 8-9
-
-Next, we need to get the coordinate of the pixel we are calculating, but
-**normalized**. The coordinates will range from 0.0 to 1.0, with the left
-bottom of the window at (0,0), and the top right at (1,1). Normalized coordinates
-are used in shaders to make scaling up and down easy.
-
-.. literalinclude:: step_03.glsl
-    :caption: GLSL Program for Step 3
-    :language: glsl
-    :lines: 11-12
+    :lines: 8-13
 
 Then we need to calculate how much light is falling on this coordinate.
 This number will also be normalized.
@@ -235,7 +229,7 @@ and 0.0 outside the light. So a simple subtraction from 1.0 will solve this issu
 .. literalinclude:: step_03.glsl
     :caption: GLSL Program for Step 3
     :language: glsl
-    :lines: 14-18
+    :lines: 15-19
 
 Next, we are going to use the built-in ``mix`` function and the ``lightAmount``
 variable to alternate between whatever is in channel 1, and a black shadow color.
@@ -243,7 +237,7 @@ variable to alternate between whatever is in channel 1, and a black shadow color
 .. literalinclude:: step_03.glsl
     :caption: GLSL Program for Step 3
     :language: glsl
-    :lines: 20-25
+    :lines: 21-26
 
 Finally we'll go back to the Python program and update our ``on_draw`` method to:
 
@@ -295,7 +289,7 @@ this pixel.
 .. literalinclude:: step_04.glsl
     :caption: GLSL Program for Step 4
     :language: glsl
-    :lines: 23-30
+    :lines: 24-31
     :emphasize-lines: 4-5
 
 * :ref:`raycasting_step_04_gl` |larr| Full listing of where we are right now with the GLSL program
@@ -398,7 +392,8 @@ You'll need to enable resizing in the window's ``__init__``:
     :lines: 1-2
     :emphasize-lines: 2
 
-Then we need to override the ``Window.resize`` method to also resize the shadertoy:
+Override ``Window.on_resize`` to resize both scene textures to the new logical
+window size. Each draw still passes the current framebuffer size to Shadertoy.
 
 .. literalinclude:: step_07.py
     :caption: Resizing the window

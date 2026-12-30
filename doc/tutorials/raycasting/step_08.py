@@ -136,7 +136,7 @@ class MyGame(arcade.Window):
         self.shadertoy.program['lightSize'] = 300
 
         # Run the shader and render to the window
-        self.shadertoy.render()
+        self.shadertoy.render(size=self.get_framebuffer_size())
 
         # Draw the walls
         self.wall_list.draw()
@@ -191,10 +191,14 @@ class MyGame(arcade.Window):
         self.camera_sprites.position = arcade.math.lerp_2d(self.camera_sprites.position, position, CAMERA_SPEED)
 
     def on_resize(self, width: int, height: int):
-        super().on_resize(width, height)
+        if width <= 0 or height <= 0 or getattr(self, "channel0", None) is None:
+            return
+
         self.camera_sprites.match_window()
         self.camera_gui.match_window()
-        self.shadertoy.resize((width, height))
+        for channel in (self.channel0, self.channel1):
+            channel.color_attachments[0].resize((width, height))
+            channel.resize()
 
 
 if __name__ == "__main__":
