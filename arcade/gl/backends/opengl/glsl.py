@@ -55,6 +55,8 @@ class ShaderSource:
             # TODO: Use the version from the context
             self._lines[0] = "#version 310 es"
             self._lines.insert(1, "precision mediump float;")
+            # GLES has no default precision for integer samplers used by sprite index textures.
+            self._lines.insert(1, "precision highp isampler2D;")
 
             if self._type == gl.GL_GEOMETRY_SHADER:
                 self._lines.insert(1, "#extension GL_EXT_geometry_shader : require")

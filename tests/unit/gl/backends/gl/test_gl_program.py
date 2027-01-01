@@ -42,6 +42,27 @@ def test_shader_source(ctx):
     assert "#define TEST2 2" in source
 
 
+@pytest.mark.parametrize(
+    "shader_type", (gl.GL_VERTEX_SHADER, gl.GL_FRAGMENT_SHADER, gl.GL_GEOMETRY_SHADER)
+)
+def test_shader_source_integer_sampler_precision(ctx, monkeypatch, shader_type):
+    shader = """#version 330
+    uniform isampler2D index_data;
+    void main() {}
+    """
+
+    monkeypatch.setattr(ctx, "gl_api", "opengles")
+    source = ShaderSource(ctx, shader, None, shader_type).get_source()
+    assert source.startswith("#version 310 es\n")
+    assert source.index("precision highp isampler2D;") < source.index("uniform isampler2D")
+    if shader_type == gl.GL_GEOMETRY_SHADER:
+        assert source.splitlines()[1] == "#extension GL_EXT_geometry_shader : require"
+
+    monkeypatch.setattr(ctx, "gl_api", "opengl")
+    source = ShaderSource(ctx, shader, None, shader_type).get_source()
+    assert source == shader.strip()
+
+
 def test_shader_source_empty(ctx):
     with pytest.raises(ValueError):
         ShaderSource(ctx, "", None, gl.GL_VERTEX_SHADER)
